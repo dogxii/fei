@@ -139,7 +139,7 @@ export function hillside(x,z){
   p.kind=p.grade>1.04?'rock':p.y>38?'snow':'meadow'
   return p
 }
-// Place each trunk once. The sampler, branch proximity, trunk collision,
+// Place each trunk once. The sampler, near-branch sound, trunk collision,
 // and all levels of detail read the same trees from the original city cell.
 export function grove(x,z,seed,cell,line){
   const N=15

@@ -1,4 +1,4 @@
-// Elevation samples along the distant ridge in the sky texture, in pixels
+// Elevation samples along the distant ridge in horizon.webp, in pixels
 // from row 132 of the 1456×624 panorama. The sun and stars set behind it.
 export const summitLine=new Uint8Array([
   168,169,170,172,170,168,165,162,159,156,152,150,148,150,159,158,156,155,153,150,148,144,142,144,146,148,149,150,

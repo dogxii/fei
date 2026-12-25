@@ -16,12 +16,13 @@ import {makeCity} from './entities/city.js'
 import {createWeather,advanceWeather,setWeather} from './entities/weather.js'
 import {world} from './core/world.js'
 import {loop,resolutionControl} from './core/engine.js'
+import * as audio from './systems/audio.js'
 const el=id=>document.getElementById(id),canvas=el('world'),panel=el('panel'),recovery=el('recovery')
-const prefs={bird:1,site:1,reverse:0,meters:0,language:0,daytime:0,weather:0,camera:0}
+const prefs={mute:0,windVolume:audio.defaultWindVolume,bird:1,site:1,reverse:0,meters:0,language:0,daytime:0,weather:0,camera:0}
 // Persisted site numbers keep the original City and Ridge values.
 const sites=['port','ridge','lake']
 const order=Array.from(el('origin').children,item=>sites.indexOf(item.id))
-const choices={site:sites.length,bird:birds.length,language:3,daytime:5,weather:5}
+const choices={site:sites.length,bird:birds.length,language:3,daytime:5,weather:5,windVolume:101}
 for(const key in prefs){
   try{
     const raw=localStorage.getItem('urban-birds:'+key)
@@ -32,6 +33,14 @@ for(const key in prefs){
 }
 let words=copyFor(prefs.language,navigator.language)
 const weather=createWeather(prefs)
+const windVolume=el('windVolume')
+windVolume.value=prefs.windVolume
+function showWindVolume(){
+  const value=windVolume.value+'%'
+  windVolume.style.setProperty('--level',value)
+  windVolume.setAttribute('aria-valuetext',value)
+}
+showWindVolume()
 const skyFields=['daytime','weather']
 function translate(){
   words=copyFor(prefs.language,navigator.language)
@@ -46,6 +55,7 @@ function translate(){
     select.replaceChildren(...words[key].map((label,i)=>new Option(label,String(i))))
     select.value=String(prefs[key])
   }
+  el('audioLabel').textContent=el('audioEnabled').disabled?words.silent:words.sound
 }
 translate()
 el('loading').textContent=words.loading
@@ -106,9 +116,13 @@ function ui(){
   for(const [site,id] of sites.entries())el(id).setAttribute('aria-pressed',String(site===prefs.site))
   el('bar').hidden=scene==='loading'||paused||live&&mobile()
   el('loading').hidden=scene!=='loading'
+  el('sound').hidden=!title||el('audioEnabled').disabled
+  el('audioEnabled').checked=!prefs.mute&&!el('audioEnabled').disabled
+  windVolume.disabled=!el('audioEnabled').checked
   updateMode(live)
   el('readout').hidden=!live||!prefs.meters
   icon('options',live?'stop':'adjust',live?words.pause:words.options)
+  icon('sound',prefs.mute?'audioOff':'audioOn',prefs.mute?words.muted:words.mute)
   el('pov').textContent=view?words.chase:words.first
   el('reverse').checked=!!prefs.reverse
   el('meters').checked=!!prefs.meters
@@ -123,6 +137,7 @@ function ui(){
   canvas.setAttribute('aria-label',narrow?words.touchLabel:words.labels.world)
   el('secretName').hidden=el('secretHelp').hidden=narrow
   editor.refresh(words,prefs.reverse)
+  audio.mix(live&&!document.hidden,prefs.mute)
 }
 function resetInput(){
   pad.block()
@@ -140,6 +155,7 @@ function clearManual(){
 }
 function start(){
   if(recovery.open||scene!=='title'||panel.open)return
+  audio.unlock()
   pad.block()
   scene='flight';ui()
   canvas.focus({preventScroll:true})
@@ -172,6 +188,7 @@ function close(){
   if(recovery.open)return
   pad.block()
   if(scene==='pause'){
+    audio.unlock()
     scene='flight'
   }
   panel.close();ui()
@@ -193,6 +210,7 @@ function choose(dir){
 function button(id,fn){
   el(id).onclick=e=>{if(e.detail)e.currentTarget.blur();fn()}
 }
+button('sound',()=>save('mute',prefs.mute^1))
 button('options',pause)
 button('setup',()=>panelPage(true))
 button('editKeys',()=>editor.open(layout))
@@ -205,6 +223,9 @@ function changeView(){
   else ui()
 }
 button('pov',changeView)
+el('audioEnabled').onchange=e=>save('mute',Number(!e.target.checked))
+windVolume.oninput=showWindVolume
+windVolume.onchange=()=>save('windVolume',windVolume.valueAsNumber)
 button('back',()=>choose(-1))
 button('next',()=>choose(1))
 for(const [site,id] of sites.entries())button(id,()=>{
@@ -246,7 +267,7 @@ addEventListener('keydown',e=>{
   if(editor.active){editor.keydown(e);return}
   if(e.ctrlKey||e.altKey||e.metaKey||e.isComposing||scene==='loading')return
   if(pad.active)device(false)
-  if(e.target.matches('select'))return
+  if(e.target.matches('select')||e.target===windVolume&&e.code.startsWith('Arrow'))return
   const k=e.code
   if(k==='Tab'||k==='KeyP')device(false)
   if(k==='KeyP'||k==='Escape'){
@@ -267,6 +288,7 @@ addEventListener('keydown',e=>{
     if(action==='boost'){keys.press(k,action,e.timeStamp);return}
     if(shift||action==='view'||action==='drop')return
   }
+  audio.unlock()
   if(action==='view'){changeView();return}
   if(scene==='title')start()
   if(action&&scene==='flight')keys.press(k,action,e.timeStamp,layout.legacy)
@@ -282,11 +304,12 @@ addEventListener('pointermove',e=>{
 addEventListener('pointerdown',e=>{
   if(scene==='loading'||recovery.open)return
   showControls()
+  audio.unlock()
   if(e.pointerType==='touch'||e.pointerType==='pen')device(true)
   else if(pad.active||e.pointerType==='mouse')device(false)
 },{capture:true})
 // Protect the game surface without intercepting scrolling or native
-// select interaction in the options dialog.
+// select/range interaction in the options dialog.
 const prevent=e=>e.preventDefault()
 for(const name of ['selectstart','dragstart','contextmenu']){
   document.addEventListener(name,e=>{if(!e.target.closest?.('select,input'))prevent(e)})
@@ -373,6 +396,7 @@ function pollPad(now){
   }
   if(pad.active&&!was){
     clearManual()
+    audio.unlock()
     ui()
   }
   if(!command)return
@@ -387,6 +411,7 @@ function pollPad(now){
       const index=(order.indexOf(prefs.site)+delta+order.length)%order.length
       el(sites[order[index]]).click()
     }
+    if(command==='sound'&&!el('sound').hidden)el('sound').click()
   }else if(command==='view')changeView()
 }
 function step(){
@@ -441,6 +466,12 @@ canvas.addEventListener('webglcontextrestored',()=>{
   ui()
 })
 addEventListener('resize',()=>{fingers.clear();dirty=true;ui()})
+// A missing portrait should not delay or shift the title controls.
+addEventListener('load',()=>{
+  const avatar=el('avatar')
+  avatar.onload=()=>{el('portrait').hidden=false}
+  avatar.src='assets/dogxi.jpg'
+},{once:true})
 async function boot(){
   if(!canvas.getContext('webgl2',{antialias:true,powerPreference:'high-performance'})){
     interrupt(words.unavailable)
@@ -449,6 +480,10 @@ async function boot(){
   city=makeCity()
   game=world(canvas,city,prefs.bird,weather)
   await game.ready
+  if(!audio.prepare()){
+    el('audioEnabled').disabled=true
+    el('audioLabel').textContent=words.silent
+  }
   ready=true
 }
 boot().catch(fail)
@@ -487,6 +522,7 @@ loop(step,(t,d,report,f)=>{
   }
   dirty=false
   if(scene!=='flight')return false
+  audio.update(s,weather,prefs.windVolume)
   if(prefs.meters&&t-hud>.15){
     el('readout').textContent=Math.round(s.speed*3.6)+' km/h　'+Math.round(s.y-seaY)+' m'
     hud=t

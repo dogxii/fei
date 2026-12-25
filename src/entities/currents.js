@@ -23,7 +23,7 @@ export function currents(s,w,input){
   const floor=hill?Math.max(groundHeight(s.x,s.z),seaY):seaY*bay
   const height=s.y-floor
   const free=smooth((height-1.8)/10)*(1-a.shelter*.9)*(1-.61*min(1,a.treeLevel))
-  const canyon=a.canyon
+  const canyon=min(1,(a.room.left.gain+a.room.right.gain)*3.2)
   const wind=w.wind, gust=a.eddy
   const vx=sin(s.heading),vz=-cos(s.heading)
   const along=norm*(windX*vx+windZ*vz)

@@ -3,7 +3,7 @@ import {smooth} from './ridge.js'
 import {looseLimit} from './featherWeather.js'
 
 export function grooming(){
-  return {preen:0,shake:0,care:{at:0,side:0,time:0,span:0,cycles:0}}
+  return {preen:0,shake:0,care:{at:0,side:0,time:0,span:0,sounds:0}}
 }
 
 // The spray belongs to the folded shoulders. Once a bead leaves the
@@ -57,9 +57,9 @@ export function groom(s){
     s.shake=smooth(v/.26)*smooth((1-v)/.46)
     if((u<.26&&v>=.26)||(u<.52&&v>=.52))scatter(s,load)
   }
-  if(u<.19&&v>=.19)g.cycles++
+  if(u<.19&&v>=.19)g.sounds++
   if(v>=1){
-    g.at=s.t+5.8+10.1*rand(217*g.cycles+s.bird)
+    g.at=s.t+5.8+10.1*rand(217*g.sounds+s.bird)
     g.span=0
   }
 }

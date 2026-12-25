@@ -26,6 +26,11 @@ export function padMenu(panel,command){
     const n=current.options.length
     current.selectedIndex=(current.selectedIndex+delta+n)%n
     current.dispatchEvent(new Event('change',{bubbles:true}))
+  }else if(current.type==='range'){
+    if(command==='accept')return
+    current.valueAsNumber+=delta*5
+    current.dispatchEvent(new Event('input',{bubbles:true}))
+    current.dispatchEvent(new Event('change',{bubbles:true}))
   }else if(command==='accept'||current.type==='checkbox'&&current.checked!==(delta>0)){
     current.click()
   }

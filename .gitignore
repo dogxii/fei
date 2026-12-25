@@ -1,6 +1,5 @@
 .DS_Store
 .ohmygame/
 .env*
-assets/
 dist/
 node_modules/

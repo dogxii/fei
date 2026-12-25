@@ -13,7 +13,7 @@ for(let i=0;i<2;i++)for(const dir of [1,-1]){
   crossings.push({rail:false,dir,z:riverCenter+dir*39,y:seaY,
     start:gap+(dir>0?-198:513),speed:dir>0?6.36:-5.42,radius:10})
 }
-// The renderer, wave shader and hulls all use the scenery clock,
+// The renderer, wave shader, Doppler and hulls all use the scenery clock,
 // which pauses with the world. The origin is midway along the waterline.
 export function transitPosition(route,t,s,out){
   const {rail,start,speed,y,z}=route
@@ -23,7 +23,8 @@ export function transitPosition(route,t,s,out){
   return out
 }
 export function transitState(){
-  return {contacts:0,until:0}
+  const channel=()=>({level:0,pan:0,rate:1})
+  return {rail:channel(),ship:channel(),contacts:0,until:0,pan:0,impact:0}
 }
 const ship=[
   // fore, aft, half beam, bottom and top. Taper the bow, protect the
@@ -86,7 +87,7 @@ function contact(s,route,a){
   }
   if(!strike)return
   if(s.t>=a.until){
-    a.contacts++
+    a.contacts++;a.impact=strike;a.pan=dir*.41*cos(s.headingCam+s.lookX)
     s.speed=max(8,s.speed*(1-strike*.46))
     s.drive=1
     if(s.mode!=='air')startle(s,9)
@@ -97,13 +98,28 @@ function contact(s,route,a){
 }
 export function transitStep(s,t){
   const a=s.ambience.transit
+  a.ship.level=a.rail.level=0
   if(s.y>151)return
   for(const route of crossings){
-    if(abs(wrap(s.z-route.z))>37)continue
+    const {rail,z,speed,radius}=route
+    const reach=rail?137:100
+    if(abs(wrap(s.z-z))>reach)continue
     transitPosition(route,t,s,position)
-    const dx=abs(position.x-s.x)
-    if(dx>=route.radius+37||abs(position.y+2-s.y)>=7)continue
-    looming(s,route)
-    if(dx<route.radius+1&&abs(position.z-s.z)<4)contact(s,route,a)
+    const x=position.x-s.x,dz=position.z-s.z,dy=position.y+2-s.y
+    if(abs(x)>radius+reach)continue
+    if(abs(x)<radius+37&&abs(dy)<7){
+      looming(s,route)
+      if(abs(x)<radius+1&&abs(dz)<4)contact(s,route,a)
+    }
+    const dx=sign(x)*max(0,abs(x)-radius*.84)
+    const d=hypot(dx,dy,dz)
+    if(d>=reach)continue
+    const channel=rail?a.rail:a.ship
+    const energy=(1-d/reach)**2
+    if(channel.level>=energy)continue
+    channel.level=energy
+    channel.pan=clamp((dx*cos(s.headingCam+s.lookX)+dz*sin(s.headingCam+s.lookX))/max(5,d),-.92,.92)
+    const closure=(dx*(s.speed*sin(s.heading)-speed)-dz*s.speed*cos(s.heading))/max(11,d)
+    channel.rate=clamp(1+closure/290,.86,1.16)
   }
 }

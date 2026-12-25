@@ -1,4 +1,3 @@
-import {surfaceMaps} from '../materials/index.js'
 import {precipitation} from './precipitation.js'
 import {vortices} from './vortices.js'
 import {featherUniforms} from '../entities/featherWeather.js'
@@ -26,7 +25,16 @@ export function world(canvas,city,selected,weather){
   const frustum=new T.Frustum(),projection=new T.Matrix4()
   // The first picture needs both the selected bird and the city. Keep a
   // per-world barrier so a slow sky or facade cannot leave a blank backdrop.
-  const {texture,ready}=surfaceMaps()
+  const loading=new T.LoadingManager(),loader=new T.TextureLoader(loading)
+  const textured=new Promise((resolve,reject)=>{
+    loading.onLoad=resolve
+    loading.onError=url=>reject(Error('Texture unavailable: '+url))
+  })
+  function texture(name){
+    const map=loader.load('assets/'+name+'.webp')
+    map.anisotropy=4
+    return map
+  }
   const sky=atmosphere(scene,renderer,texture('cirrus'),texture('horizon'))
   const coat=new T.Vector4(),tips=new T.Vector3()
   sky.u.coat={value:coat}
@@ -53,7 +61,7 @@ export function world(canvas,city,selected,weather){
   const order=birds.map((_,i)=>(selected+i)%birds.length)
   const maps=order.map(i=>texture(species[i].atlas))
   async function prepareBirds(){
-    await ready()
+    await textured
     for(const [k,i] of order.entries()){
       await new Promise(requestAnimationFrame)
       flock[i]=bird(scene,i,maps[k],coat)
@@ -63,7 +71,7 @@ export function world(canvas,city,selected,weather){
     }
     gulls=seabirdView(scene,sky.u,flock[0].root.material.map)
   }
-  // Compile one representative per shared material while textures are painted.
+  // Compile one representative per shared material while textures decode.
   // Yield between expensive submissions so the loading page stays responsive.
   async function prepareScenery(){
     const unique=new Map()

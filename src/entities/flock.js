@@ -25,8 +25,8 @@ const crossing=[
 ]
 export const capacity=routes.reduce((n,row)=>n+row[4],0)+7+roostCapacity+crossing.length
 export function seabirds(){
-  return {company:company(),roost:roostState(),near:[],escape:new Int8Array(4*(routes.length+2)),count:0,next:0,caller:-1,
-    crossing:0,departed:-1,passTime:-1,
+  return {company:company(),roost:roostState(),near:[],escape:new Int8Array(4*(routes.length+2)),count:0,calls:0,next:0,pan:0,level:0,caller:-1,
+    crossing:0,departed:-1,passes:0,passTime:-1,
     glance:-1,side:0}
 }
 
@@ -71,14 +71,16 @@ function leaveRidge(s,g){
   }
   if(!g.crossing)g.departed=start
   if(nearest<8&&g.passTime!==start){
-    g.passTime=start
+    g.passTime=start;g.passes++
     g.glance=s.t;g.side=pan
   }
 }
 
+// Sample the flock in player time. The same world point drives the model
+// and its positional call. A close approach only deflects the other birds.
 export function observe(s){
   const group=s.ambience.flock,t=s.t
-  let count=0,closest=42,caller=-1,sideOfCompanion=0
+  let count=0,closest=42,caller=-1
   function place(id,j,dx,dy,dz,yaw,pitch,bank){
     if(wild(s.z+dz)){
       const under=groundHeight(s.x+dx,s.z+dz)
@@ -112,7 +114,10 @@ export function observe(s){
     const gap=hypot(bird.x-s.x,bird.y-s.y,bird.z-s.z)
     bird.scale=(.68+.052*cos(f))*(1-ease((d-121)/64))*ease((gap-.55)/1.32)
     count++
-    if(gap<closest){caller=id;closest=gap}
+    if(gap<closest){
+      caller=id;closest=gap
+      group.pan=clamp(((bird.x-s.x)*cos(s.headingCam+s.lookX)+(bird.z-s.z)*sin(s.headingCam+s.lookX))/Math.max(3,gap),-.92,.92)
+    }
   }
   for(let i=0;i<routes.length;i++){
     const [road,start,y,v,n]=routes[i]
@@ -154,20 +159,23 @@ export function observe(s){
   }
   const pair=stir(s,group,count)
   group.count=accompany(s,group,pair)
-  // Glance at an overtaking bird only when it is the closest one.
+  // A passing companion can call just as it comes alongside. Share the
+  // interval with the distant routes so a busy quay stays quiet enough.
   const age=t-group.company.start
   if(age>.76&&age<3.7)for(let i=pair;i<group.count;i++){
     const b=group.near[i],dx=b.x-s.x,dz=b.z-s.z
     const d=hypot(dx,b.y-s.y,dz)
     if(d>18||d>=closest)continue
     closest=d;caller=routes.length+2
-    sideOfCompanion=clamp((dx*cos(s.headingCam+s.lookX)+dz*sin(s.headingCam+s.lookX))/Math.max(3,d),-.92,.92)
+    group.pan=clamp((dx*cos(s.headingCam+s.lookX)+dz*sin(s.headingCam+s.lookX))/Math.max(3,d),-.92,.92)
   }
   leaveRidge(s,group)
   if(caller<0){group.caller=-1;return}
   if(t>1.36&&caller!==group.caller&&t>=group.next){
     group.caller=caller
-    if(caller===routes.length+2){group.glance=t;group.side=sideOfCompanion}
+    group.level=1-closest/68
+    group.calls++
+    if(caller===routes.length+2){group.glance=t;group.side=group.pan}
     group.next=t+10.8+3.4*cos(caller*4.1)
   }
 }

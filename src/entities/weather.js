@@ -41,7 +41,9 @@ function frontAt(w){
   w.mist=mix(a[2],b[2],f)
   w.fall=mix(a[3],b[3],f)
 }
-// Confine each flash to the cloud bank. Its timing follows the world clock.
+// A distant storm cell has a bearing and an acoustic travel time.
+// A single diffuse pulse is confined to the cloud bank. Delayed thunder
+// is an event on the world clock, so it can never fire during a pause.
 function phenomena(w){
   const band=smooth((w.wet-.083)/.18)*(1-smooth((w.cover-.51)/.26))
   w.rainbow=band*w.day*(1-smooth((w.y-.31)/.37))*(1-smooth((w.fall-.05)/.31))
@@ -50,6 +52,7 @@ function phenomena(w){
   w.bearing=.43+.87*sin(7.75*id)
   const storm=smooth((w.fall-.48)/.38)
   w.glow=storm*smooth(age/.156)*(1-smooth((age-.156)/.86))
+  w.rumble=storm>0&&age>2.71&&age<3.12?id:0
 }
 function windAt(w){
   const gust=.13*sin(w.elapsed*.59)+.089*sin(w.elapsed*1.14)
@@ -96,7 +99,7 @@ export function advanceWeather(w,dt){
   w.wet+=(w.fall-w.wet)*(1-Math.exp(-dt*(w.wet<w.fall?.405:.042)))
   phenomena(w)
 }
-// One gradual snow line across the landscape. The high pass is
+// One gradual snow line for the scene and soundscape. The high pass is
 // colder than the same altitude over open water.
 export function snowFraction(s){
   return smooth((s.y+37*s.ambience.mountain-88)/69)

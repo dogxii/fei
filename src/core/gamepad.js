@@ -2,10 +2,10 @@ import {clamp,dt} from '../config/balance.js'
 
 // Standard mapping, independent of the vendor's button legends. Keep the
 // two sticks and trigger as distinct controls across a menu transition.
-const A=1,B=2,Y=8,LB=16,RB=32,RT=128,start=512
+const A=1,B=2,X=4,Y=8,LB=16,RB=32,RT=128,start=512
 const up=4096,down=8192,left=16384,right=32768
 const steer=1<<17,look=1<<18
-const buttons=A|B|Y|LB|RB|start|up|down|left|right
+const buttons=A|B|X|Y|LB|RB|start|up|down|left|right
 const empty=[]
 export function gamepadReader(nav){
   // An embedding document can prohibit gamepad access. Respect that
@@ -106,6 +106,7 @@ export function controller(){
     if(edge&B)return 'back'
     if(edge&A)return 'accept'
     if(mode==='title'){
+      if(edge&X)return 'sound'
       if(edge&LB)return 'prev'
       if(edge&RB)return 'next'
       if(edge&Y)return 'site'

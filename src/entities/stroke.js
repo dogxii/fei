@@ -17,7 +17,7 @@ export function moveWings(s,input,room,powered=false){
   s.gaze+=(steer-s.gaze)*dt*29
   s.trail+=(s.bank-s.trail)*dt*5.8
   // Snow rising under the bird pushes both wrists up. Passing branches
-  // only catch the near wing.
+  // only catch the near wing. Use the same local air as the sound mix.
   const a=s.ambience
   const ridge=air?a.skim*smooth(.27+4.8*(s.pitch-s.tilt)):0
   s.cushion+=(ridge-s.cushion)*dt*10

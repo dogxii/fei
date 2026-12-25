@@ -7,15 +7,19 @@
   <meta name="author" content="Dogxi">
   <meta name="description" content="化身银鸥、游隼或黑鸢，在虚构的世界里自由飞行。从雪峰俯冲，穿行于高楼之间，随鸥群掠过湖面。">
   <title>飞</title>
-  <link rel="icon" href="favicon.svg">
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/icon.png">
+  <link rel="apple-touch-icon" href="assets/icon.png">
+  <link rel="preload" href="assets/fei.webp" as="image">
   <link rel="modulepreload" href="src/main.js">
   <link rel="stylesheet" href="style.css">
 </head>
 <body data-scene="loading">
-  <div id="backdrop"></div>
+  <img id="backdrop" alt="" crossorigin="anonymous" src="assets/horizon.webp" fetchpriority="high">
   <canvas id="world" tabindex="-1" aria-label="飞，拖动控制飞行方向"></canvas>
   <div id="grade"></div>
   <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+    <symbol id="audioOn" viewBox="0 0 24 24"><path d="M3 9h3l5-5v16l-5-5H3zm12.5-.5q3 3.5 0 7m3-10q6 6.5 0 13"/></symbol>
+    <symbol id="audioOff" viewBox="0 0 24 24"><path d="M3 9h3l5-5v16l-5-5H3zm13 1 5 5m0-5-5 5"/></symbol>
     <symbol id="stop" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="3.5"/></symbol>
     <symbol id="adjust" viewBox="0 0 24 24"><path d="M2 7h4m5 0h11M2 17h11m5 0h4"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></symbol>
     <symbol id="chev" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
@@ -32,11 +36,7 @@
         <path pathLength="1" d="M496 440Q675 518 751 639"/>
       </mask>
     </defs>
-    <g id="brush" fill="currentColor" mask="url(#ink)">
-      <path d="M76 348Q208 335 421 241L554 170Q589 154 644 184Q663 198 625 232C481 370 425 654 606 730Q717 775 916 565L893 641Q759 836 648 846C407 832 367 532 506 264Q264 401 164 403Q106 390 76 348Z"/>
-      <path d="M549 478Q651 408 698 318Q732 311 759 347Q711 405 549 478Z"/>
-      <path d="M510 447Q727 506 741 588Q743 646 702 617Q649 550 510 447Z"/>
-    </g>
+    <image mask="url(#ink)" x="64" y="120" width="896" height="766" href="assets/fei.webp"/>
   </svg></h1>
   <p id="loading" role="status">载入中…</p>
   <dialog id="recovery" aria-labelledby="problem">
@@ -44,6 +44,7 @@
     <button id="retry" type="button" hidden aria-describedby="problem" autofocus>重新载入</button>
   </dialog>
   <header hidden id="bar">
+    <button id="sound" aria-label="静音"><svg><use href="#audioOn"/></svg></button>
     <button id="options" aria-label="操作设置"><svg><use href="#adjust"/></svg></button>
   </header>
   <main hidden id="title">
@@ -62,6 +63,7 @@
     </div>
     <a id="maker" href="https://dogxi.me/" target="_blank" rel="author noopener noreferrer">
       <span id="madeBy">由</span>
+      <span id="portrait" hidden><img id="avatar" alt="" width="22" height="22" crossorigin="anonymous" referrerpolicy="no-referrer" decoding="async" fetchpriority="low"></span>
       <span id="makerName">Dogxi 制作</span>
     </a>
   </main>
@@ -100,6 +102,8 @@
         <label><span id="timeLabel">时间</span><select id="daytime"></select></label>
         <label><span id="weatherLabel">天气</span><select id="weather"></select></label>
         <label><span id="cameraLabel">镜头跟随</span><select id="camera"></select></label>
+        <label><span id="audioLabel">声音</span><input type="checkbox" role="switch" id="audioEnabled"></label>
+        <label><span id="windLabel">风声</span><input type="range" id="windVolume" min="0" max="100"></label>
         <label><span id="reverseLabel">反转升降</span><input type="checkbox" role="switch" id="reverse"></label>
         <label><span id="metersLabel">速度和高度</span><input type="checkbox" role="switch" id="meters"></label>
         <label><span id="languageLabel">语言</span>

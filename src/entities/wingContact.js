@@ -8,7 +8,7 @@ import {wave,advanceWake,skim} from './waterline.js'
 
 // A bare copy of the armature, with no mesh, for the 90 Hz contact step.
 // Only its matrices are scratch space. Each flight owns the deflection,
-// trail and timing state so a restart can't inherit a prior wake.
+// trail, timing and audio state so a restart can't inherit a prior wake.
 function joint(parent,x,y,z){
   const bone=new Object3D()
   parent.add(bone)

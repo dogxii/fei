@@ -9,7 +9,7 @@ export const roosts=[
   [lighthouse.x,-423,lighthouse.y,6,true]
 ]
 export const roostCapacity=roosts.reduce((n,[,,,size])=>n+size,0)
-export const roostState=()=>({
+export const roostState=()=>({last:-12,bursts:0,level:0,pan:0,
   sites:roosts.map(()=>({start:null,delay:0,angle:0,loops:0,nextLoop:0}))})
 
 // Acceleration and braking have symmetric integrals. Two broad turns
@@ -79,6 +79,11 @@ export function stir(s,group,n){
     if(spot.start===null&&t>=spot.delay&&proximity<reach){
       spot.start=t;spot.loops=0;spot.nextLoop=t+cycle-4.3
       spot.angle=sea?0:atan2(dx,-dz)
+      if(t-a.last>3){
+        a.last=t;a.bursts++
+        a.pan=clamp((dx*cos(s.headingCam+s.lookX)+dz*sin(s.headingCam+s.lookX))/max(4,proximity),-.88,.88)
+        a.level=1-.53*smooth(proximity/24)
+      }
     }
     for(let j=0;j<size;j++){
       const b=group.near[n]??(group.near[n]={})

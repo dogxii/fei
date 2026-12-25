@@ -44,7 +44,8 @@ export function precipitation(scene,u){
         float edge=max(d/(size.x*.5),abs(delta.y)/(size.y*.5));
         if(edge>=1.||d<.92)return;
         vec3 world=cameraPosition+delta;
-        // Only the space directly below the bridge is sheltered.
+        // There is open sky on either side of the deck, even when the
+        // listener is in its acoustic shadow.
         if(world.y<${deckY}.&&abs(mod(world.x+300.,600.)-300.)<11.
           &&abs(mod(world.z-(${riverCenter}.)+${extent/2}.,${extent}.)-${extent/2}.)<${halfSpan}.)return;
         vec3 view=mat3(viewMatrix)*delta;
