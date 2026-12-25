@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#233240">
+  <meta name="author" content="Dogxi">
+  <meta name="description" content="化身银鸥、游隼或黑鸢，在虚构的世界里自由飞行。从雪峰俯冲，穿行于高楼之间，随鸥群掠过湖面。">
+  <title>飞</title>
+  <link rel="icon" href="favicon.svg">
+  <link rel="modulepreload" href="src/main.js">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-scene="loading">
+  <div id="backdrop"></div>
+  <canvas id="world" tabindex="-1" aria-label="飞，拖动控制飞行方向"></canvas>
+  <div id="grade"></div>
+  <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+    <symbol id="stop" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="3.5"/></symbol>
+    <symbol id="adjust" viewBox="0 0 24 24"><path d="M2 7h4m5 0h11M2 17h11m5 0h4"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></symbol>
+    <symbol id="chev" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="playIcon" viewBox="0 0 24 24"><path d="M7 4.7 19 12 7 19.3Z" fill="currentColor"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+  </svg>
+  <h1 lang="zh-CN">飞<svg viewBox="64 120 896 766" aria-hidden="true">
+    <defs>
+      <clipPath id="sweep"><path d="M64 120H960V886H64Z M508 457V661H786V297H624Z" clip-rule="evenodd"/></clipPath>
+      <clipPath id="flick"><path d="M545 462L770 514V299H645Z"/></clipPath>
+      <mask id="ink" maskUnits="userSpaceOnUse" x="64" y="120" width="896" height="766">
+        <path pathLength="1" clip-path="url(#sweep)" d="M54 345Q287 316 492 198Q694 119 536 284C345 511 420 1053 966 549"/>
+        <path pathLength="1" clip-path="url(#flick)" d="M756 308Q686 399 537 480"/>
+        <path pathLength="1" d="M496 440Q675 518 751 639"/>
+      </mask>
+    </defs>
+    <g id="brush" fill="currentColor" mask="url(#ink)">
+      <path d="M76 348Q208 335 421 241L554 170Q589 154 644 184Q663 198 625 232C481 370 425 654 606 730Q717 775 916 565L893 641Q759 836 648 846C407 832 367 532 506 264Q264 401 164 403Q106 390 76 348Z"/>
+      <path d="M549 478Q651 408 698 318Q732 311 759 347Q711 405 549 478Z"/>
+      <path d="M510 447Q727 506 741 588Q743 646 702 617Q649 550 510 447Z"/>
+    </g>
+  </svg></h1>
+  <p id="loading" role="status">载入中…</p>
+  <dialog id="recovery" aria-labelledby="problem">
+    <p id="problem" role="status"></p>
+    <button id="retry" type="button" hidden aria-describedby="problem" autofocus>重新载入</button>
+  </dialog>
+  <header hidden id="bar">
+    <button id="options" aria-label="操作设置"><svg><use href="#adjust"/></svg></button>
+  </header>
+  <main hidden id="title">
+    <div class="bottom">
+      <div class="choose">
+        <button id="back" aria-label="上一种鸟"><svg><use href="#chev"/></svg></button>
+        <span id="species" aria-live="polite"></span>
+        <button id="next" aria-label="下一种鸟"><svg><use href="#chev"/></svg></button>
+      </div>
+      <button id="start" aria-label="开始飞行"><svg aria-hidden="true"><use href="#playIcon"/></svg></button>
+      <div id="origin" class="origin" role="group" aria-label="出发地点">
+        <button id="ridge" aria-pressed="true">雪岭</button>
+        <button id="port" aria-pressed="false">城市</button>
+        <button id="lake" aria-pressed="false">湖区</button>
+      </div>
+    </div>
+    <a id="maker" href="https://dogxi.me/" target="_blank" rel="author noopener noreferrer">
+      <span id="madeBy">由</span>
+      <span id="makerName">Dogxi 制作</span>
+    </a>
+  </main>
+  <div hidden id="stick"><i></i></div>
+  <p id="walking" role="status" hidden></p>
+  <div id="readout" hidden></div>
+  <dialog id="panel" aria-labelledby="caption">
+    <h2 id="caption">已暂停</h2>
+    <div id="menu">
+      <button id="resume" autofocus>继续</button>
+      <div class="secondary">
+        <button id="pov">第一人称</button>
+        <button id="setup">设置</button>
+        <button id="reset">首页</button>
+      </div>
+    </div>
+    <section id="settings" hidden>
+      <button id="closeBtn" aria-label="返回"><svg><use href="#close"/></svg></button>
+      <button id="editKeys" class="aux">改键</button>
+      <dl>
+        <dt>转向</dt><dd id="steer"></dd>
+        <dt>高空翻滚</dt><dd id="rollHelp"></dd>
+        <dt>起飞 / 爬升</dt><dd id="climb"></dd>
+        <dt>俯冲</dt><dd id="dive"></dd>
+        <dt id="wingName">振翅</dt><dd id="wings"></dd>
+        <dt>加速飞行</dt><dd id="boostHelp"></dd>
+        <dt>贴坡 / 掠海</dt><dd id="slopeHelp"></dd>
+        <dt>落地</dt><dd id="landingHelp"></dd>
+        <dt>步行</dt><dd id="walkingHelp"></dd>
+        <dt>环顾</dt><dd id="lookHelp"></dd>
+        <dt id="keyNames">视角 / 暂停</dt><dd id="keyHelp"></dd>
+        <dt id="secretName">？</dt><dd id="secretHelp"></dd>
+      </dl>
+      <div class="prefs">
+        <p hidden id="keysNotice" role="status"></p>
+        <label><span id="timeLabel">时间</span><select id="daytime"></select></label>
+        <label><span id="weatherLabel">天气</span><select id="weather"></select></label>
+        <label><span id="cameraLabel">镜头跟随</span><select id="camera"></select></label>
+        <label><span id="reverseLabel">反转升降</span><input type="checkbox" role="switch" id="reverse"></label>
+        <label><span id="metersLabel">速度和高度</span><input type="checkbox" role="switch" id="meters"></label>
+        <label><span id="languageLabel">语言</span>
+          <select id="language">
+            <option value="0" id="automatic">自动</option>
+            <option value="1" lang="zh-CN">中文</option>
+            <option value="2" lang="en">English</option>
+          </select>
+        </label>
+      </div>
+    </section>
+    <section id="keyPage" hidden>
+      <button id="cancelKeys" aria-label="取消"><svg><use href="#close"/></svg></button>
+      <button id="resetKeys" class="aux">恢复默认</button>
+      <div id="bindings"></div>
+      <label><span id="legacyLabel">双击转向键翻滚</span><input type="checkbox" role="switch" id="legacy"></label>
+      <p id="keyMessage" role="status"></p>
+      <button id="applyKeys">保存</button>
+    </section>
+  </dialog>
+  <script type="module" src="src/main.js"></script>
+  <script>
+    // A missing entry module cannot run its own recovery code.
+    {
+      const entry=document.querySelector('script[type="module"]')
+      entry.addEventListener('error',()=>{
+        let language=0
+        try{language=Number(localStorage.getItem('urban-birds:language'))}catch{}
+        const zh=language===1||(language!==2&&/^zh(-|$)/i.test(navigator.language))
+        document.documentElement.lang=zh?'zh-CN':'en'
+        const dialog=document.getElementById('recovery'),retry=document.getElementById('retry')
+        document.getElementById('problem').textContent=zh?'游戏加载失败，请检查网络后重试。':'Couldn’t load the game. Check your connection and try again.'
+        retry.textContent=zh?'重新载入':'Reload'
+        retry.onclick=()=>location.reload()
+        retry.hidden=false
+        dialog.oncancel=e=>e.preventDefault()
+        dialog.showModal()
+      })
+    }
+  </script>
+</body>
+</html>
